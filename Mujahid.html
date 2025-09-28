@@ -1,0 +1,278 @@
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Najafi Group - Voice Assistant</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom Tailwind Configuration */
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'najafi-cyan': '#00CED1', /* Dark Cyan for primary accent */
+                        'main-text': '#333333',   /* Dark gray text for contrast on white */
+                        'card-border': '#e5e7eb', /* Light border color */
+                        'step-color': '#4B5563',  /* Medium gray for step numbers */
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+        /* Set Inter font globally and white background */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ffffff; /* WHITE BACKGROUND */
+        }
+
+        /* Styling for select/dropdown elements for light theme */
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236B7280'%3E%3Cpath fill-rule='evenodd' d='M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z' clip-rule='evenodd' /%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1.5em 1.5em;
+        }
+    </style>
+</head>
+<body class="text-main-text min-h-screen flex flex-col justify-center items-center p-4">
+
+    <!-- Main Container - Focused Voice Synthesis Tool -->
+    <div class="w-full max-w-xl md:max-w-3xl bg-white p-8 sm:p-10 rounded-xl shadow-2xl border border-card-border">
+        
+        <!-- Title -->
+        <h1 class="text-3xl font-extrabold text-center mb-1 text-black">The Najafi Group</h1>
+        <p class="text-gray-500 mb-10 text-center text-lg">Generative Voice Assistant</p>
+        
+        <!-- Step 1: Enter Text -->
+        <div class="mb-8">
+            <label for="textInput" class="block text-lg font-semibold text-main-text mb-3">
+                <span class="text-xl font-extrabold text-step-color mr-2">1.</span> Enter Text
+            </label>
+            <textarea id="textInput" rows="4" class="w-full p-4 bg-gray-50 rounded-lg border border-gray-300 text-main-text placeholder-gray-400 focus:ring-najafi-cyan focus:border-najafi-cyan" placeholder="Type the text you want the voice assistant to speak."></textarea>
+        </div>
+        
+        <div class="flex flex-col sm:flex-row justify-between items-start space-y-6 sm:space-y-0 sm:space-x-6 mb-8">
+            
+            <!-- Step 2: Choose Persona -->
+            <div class="w-full sm:w-1/2">
+                <label for="voiceSelect" class="block text-lg font-semibold text-main-text mb-3 text-left">
+                    <span class="text-xl font-extrabold text-step-color mr-2">2.</span> Choose Persona
+                </label>
+                <select id="voiceSelect" class="w-full px-4 py-3 bg-gray-50 rounded-lg border border-gray-300 text-main-text focus:ring-najafi-cyan focus:border-najafi-cyan cursor-pointer">
+                    <option value="Kore">Kore (Firm)</option>
+                    <option value="Zephyr">Zephyr (Bright)</option>
+                    <option value="Puck">Puck (Upbeat)</option>
+                    <option value="Charon">Charon (Informative)</option>
+                    <option value="Fenrir">Fenrir (Excitable)</option>
+                </select>
+            </div>
+
+            <!-- Step 3: Start Button -->
+            <div class="w-full sm:w-1/2 mt-0 sm:pt-9">
+                 <label class="block text-lg font-semibold text-main-text mb-3 opacity-0 hidden sm:block">
+                    <span class="text-xl font-extrabold text-step-color mr-2">3.</span> Start Synthesis
+                </label>
+                <button id="synthesizeButton" class="w-full px-8 py-3 text-lg font-bold rounded-full bg-najafi-cyan text-white shadow-md shadow-najafi-cyan/40 hover:bg-najafi-cyan/90 transition duration-300">
+                    Start
+                </button>
+            </div>
+        </div>
+
+        <!-- Status Message -->
+        <div id="statusMessage" class="text-center text-gray-500 text-sm mb-4 h-5"></div>
+
+        <!-- Step 4: Audio Player Output -->
+        <div class="mt-6 pt-4 border-t border-gray-200">
+            <h3 class="block text-lg font-semibold text-main-text mb-3">
+                <span class="text-xl font-extrabold text-step-color mr-2">4.</span> Generated Voice
+            </h3>
+            <audio id="audioPlayer" controls class="w-full hidden bg-gray-200 rounded-lg p-2"></audio>
+            <p id="audioPlaceholder" class="text-gray-400 text-center py-4 bg-gray-100 rounded-lg border border-gray-200 text-sm">
+                Press 'Start' to generate and play your voice clip here.
+            </p>
+        </div>
+    </div>
+
+    <!-- Powered By Footer -->
+    <footer class="mt-8 text-center text-sm text-gray-500">
+        <p>Powered by <span class="font-bold text-main-text">The Najafi Group</span></p>
+    </footer>
+
+    <!-- JavaScript for Gemini TTS API Call -->
+    <script>
+        const apiKey = ""; // API key is provided at runtime by the environment
+        const ttsApiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+        const textInput = document.getElementById('textInput');
+        const voiceSelect = document.getElementById('voiceSelect');
+        const synthesizeButton = document.getElementById('synthesizeButton');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const statusMessage = document.getElementById('statusMessage');
+        const audioPlaceholder = document.getElementById('audioPlaceholder');
+
+        // Utility function to convert Base64 string to ArrayBuffer
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        // Utility function to convert raw PCM audio data to a WAV Blob
+        function pcmToWav(pcmData, sampleRate) {
+            const numChannels = 1;
+            const bitsPerSample = 16;
+            const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+            const blockAlign = numChannels * (bitsPerSample / 8);
+            
+            const buffer = new ArrayBuffer(44 + pcmData.length * 2);
+            const view = new DataView(buffer);
+
+            /* RIFF identifier */
+            view.setUint32(0, 0x52494646, false); // 'RIFF'
+            /* file length */
+            view.setUint32(4, 36 + pcmData.length * 2, true);
+            /* RIFF type */
+            view.setUint32(8, 0x57415645, false); // 'WAVE'
+            /* format chunk identifier */
+            view.setUint32(12, 0x666d7420, false); // 'fmt '
+            /* format chunk length */
+            view.setUint32(16, 16, true);
+            /* sample format (1 for PCM) */
+            view.setUint16(20, 1, true);
+            /* channel count */
+            view.setUint16(22, numChannels, true);
+            /* sample rate */
+            view.setUint32(24, sampleRate, true);
+            /* byte rate (bytes/sec) */
+            view.setUint32(28, byteRate, true);
+            /* block align (bytes per sample) */
+            view.setUint16(32, blockAlign, true);
+            /* bits per sample */
+            view.setUint16(34, bitsPerSample, true);
+            /* data chunk identifier */
+            view.setUint32(36, 0x64617461, false); // 'data'
+            /* data chunk length */
+            view.setUint32(40, pcmData.length * 2, true);
+
+            // Write PCM data
+            let offset = 44;
+            for (let i = 0; i < pcmData.length; i++) {
+                view.setInt16(offset, pcmData[i], true); // Little-endian
+                offset += 2;
+            }
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+
+        async function callApiWithRetry(url, payload, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) {
+                        return await response.json();
+                    } else if (response.status === 429 && i < retries - 1) {
+                        // Rate limit error (429), implement exponential backoff
+                        await new Promise(resolve => setTimeout(resolve, delay * (2 ** i)));
+                        continue; // Retry
+                    } else {
+                        throw new Error(`API failed with status ${response.status}: ${response.statusText}`);
+                    }
+                } catch (error) {
+                    if (i === retries - 1) {
+                        throw error; // Throw error after final retry attempt
+                    }
+                    // Implement exponential backoff for network/other errors
+                    await new Promise(resolve => setTimeout(resolve, delay * (2 ** i)));
+                }
+            }
+        }
+
+
+        async function synthesizeSpeech() {
+            const text = textInput.value.trim();
+            const voiceName = voiceSelect.value;
+            
+            if (text.length === 0) {
+                statusMessage.textContent = "Please enter text to synthesize.";
+                return;
+            }
+
+            statusMessage.textContent = "Synthesizing audio... (Please wait)";
+            synthesizeButton.disabled = true;
+            audioPlayer.classList.add('hidden');
+            audioPlaceholder.classList.remove('hidden');
+            audioPlayer.src = '';
+
+            const payload = {
+                contents: [{
+                    parts: [{ text: text }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: voiceName }
+                        }
+                    }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+
+            try {
+                const result = await callApiWithRetry(ttsApiUrl, payload);
+                
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (!audioData || !mimeType || !mimeType.startsWith("audio/L16")) {
+                    throw new Error("Invalid audio response format from API.");
+                }
+
+                // Extract sample rate (assumes format is audio/L16;rate=24000)
+                const rateMatch = mimeType.match(/rate=(\d+)/);
+                const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000; 
+
+                // 1. Decode Base64 to ArrayBuffer
+                const pcmDataBuffer = base64ToArrayBuffer(audioData);
+                // 2. Convert ArrayBuffer to Int16Array (Signed PCM 16-bit)
+                const pcm16 = new Int16Array(pcmDataBuffer);
+                // 3. Convert PCM data to WAV Blob
+                const wavBlob = pcmToWav(pcm16, sampleRate);
+                // 4. Create playable URL
+                const audioUrl = URL.createObjectURL(wavBlob);
+
+                audioPlayer.src = audioUrl;
+                audioPlayer.classList.remove('hidden');
+                audioPlaceholder.classList.add('hidden');
+                statusMessage.textContent = "Synthesis complete. Press play to listen.";
+                
+            } catch (error) {
+                console.error("Speech Synthesis Error:", error);
+                statusMessage.textContent = `Error synthesizing speech. Please try again. (${error.message})`;
+                audioPlayer.classList.add('hidden');
+                audioPlaceholder.classList.remove('hidden');
+            } finally {
+                synthesizeButton.disabled = false;
+            }
+        }
+
+        synthesizeButton.addEventListener('click', synthesizeSpeech);
+    </script>
+</body>
+</html>
